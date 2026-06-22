@@ -34,6 +34,7 @@ func _ready() -> void:
 	panel.add_child(subtitle)
 
 	panel.add_child(_spacer(18))
+	panel.add_child(_button("Customize character", _open_customize))
 	panel.add_child(_button("Solo vs 5 bots",
 		func(): Net.solo_match(5), true))
 	panel.add_child(_button("Host match (3 bots)",
@@ -86,6 +87,11 @@ func _ready() -> void:
 				arg.trim_prefix("--menu-shot="))
 			print("MENU SCREENSHOT saved")
 			get_tree().quit(0)
+
+func _open_customize() -> void:
+	var menu := CustomizationMenu.new()
+	add_child(menu)
+	menu.closed.connect(func(): menu.queue_free())
 
 func _build_backdrop() -> void:
 	var background := ColorRect.new()

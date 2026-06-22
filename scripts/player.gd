@@ -31,6 +31,7 @@ func _ready() -> void:
 	super()
 	display_name = "Player %s" % name.trim_prefix("Player_")
 	get_node("NameLabel").text = display_name
+	_apply_loadout()
 	if is_multiplayer_authority():
 		_build_camera_rig()
 		get_node("NameLabel").visible = false
@@ -38,6 +39,28 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		health.changed.connect(func(hp): get_tree().call_group("hud", "set_hp", hp))
 		health.died.connect(_on_local_death)
+
+func _apply_loadout() -> void:
+	var peer_id := int(name.trim_prefix("Player_"))
+	if is_multiplayer_authority():
+		PlayerCustomization.apply_to(self)
+		call_deferred("_send_loadout")
+	elif PlayerCustomization.remote_loadouts.has(peer_id):
+		PlayerCustomization.apply_loadout_to(self,
+			PlayerCustomization.remote_loadouts[peer_id])
+
+func _send_loadout() -> void:
+	if not is_multiplayer_authority():
+		return
+	var peer_id := multiplayer.get_unique_id()
+	PlayerCustomization.broadcast_loadout.rpc(peer_id, PlayerCustomization.get_loadout())
+	if multiplayer.multiplayer_peer:
+		multiplayer.peer_connected.connect(_on_peer_connected_resend_loadout)
+
+func _on_peer_connected_resend_loadout(peer_id: int) -> void:
+	if is_multiplayer_authority():
+		PlayerCustomization.broadcast_loadout.rpc_id(peer_id,
+			multiplayer.get_unique_id(), PlayerCustomization.get_loadout())
 
 func _build_camera_rig() -> void:
 	_body_layer_bit = 1 << (LOCAL_BODY_LAYER - 1)
